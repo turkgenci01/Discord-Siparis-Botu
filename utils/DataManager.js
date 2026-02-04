@@ -188,6 +188,32 @@ export class DataManager {
   }
 
   /**
+   * Siparişi ID'ye göre bul (tüm guild dosyalarında arar)
+   * Döner: { guildId, order } veya null
+   */
+  static findOrderById(orderId) {
+    try {
+      const files = fs.readdirSync(DATA_DIR);
+      for (const file of files) {
+        if (!file.startsWith('orders-') || !file.endsWith('.json')) continue;
+        const guildId = file.substring('orders-'.length, file.length - 5);
+        const filePath = path.join(DATA_DIR, file);
+        try {
+          const orders = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+          const order = orders.find((o) => o.id === orderId);
+          if (order) return { guildId, order };
+        } catch (e) {
+          // dosya okunamadı, pas geç
+          continue;
+        }
+      }
+    } catch (error) {
+      console.error('findOrderById hata:', error);
+    }
+    return null;
+  }
+
+  /**
    * Logları yükle
    */
   static loadLogs(guildId) {

@@ -23,6 +23,12 @@ export const setupCommand = {
         .setDescription('Siparişlerin onaylanacağı kanal')
         .setRequired(true)
     )
+    .addChannelOption((option) =>
+      option
+        .setName('geri-bildirim-kanalı')
+        .setDescription('Geri bildirimlerin gönderileceği kanal')
+        .setRequired(true)
+    )
     .addMentionableOption((option) =>
       option
         .setName('sipariş-sorumlusu')
@@ -34,6 +40,7 @@ export const setupCommand = {
     const guildId = interaction.guildId;
     const orderChannel = interaction.options.getChannel('sipariş-kanalı');
     const approvalChannel = interaction.options.getChannel('onay-kanalı');
+    const feedbackChannel = interaction.options.getChannel('geri-bildirim-kanalı');
     const orderResponsible = interaction.options.getMentionable(
       'sipariş-sorumlusu'
     );
@@ -43,6 +50,7 @@ export const setupCommand = {
       guildId,
       orderChannelId: orderChannel.id,
       approvalChannelId: approvalChannel.id,
+      feedbackChannelId: feedbackChannel.id,
       orderResponsibleId: orderResponsible.id,
       orderResponsibleType: orderResponsible.constructor.name === 'Role' ? 'role' : 'user',
       setupDate: new Date().toISOString(),
@@ -74,7 +82,8 @@ export const setupCommand = {
       DataManager.addLog(guildId, 'system_setup', {
         orderChannel: orderChannel.name,
         approvalChannel: approvalChannel.name,
-        orderResponsible: orderResponsible.name,
+            feedbackChannel: feedbackChannel.name,
+            orderResponsible: orderResponsible.name,
       });
 
       return interaction.reply({
@@ -82,6 +91,7 @@ export const setupCommand = {
           '✅ Sipariş sistemi başarıyla kuruldu!\n\n' +
           `📦 Sipariş Kanalı: ${orderChannel}\n` +
           `✔️ Onay Kanalı: ${approvalChannel}\n` +
+          `📣 Geri Bildirim Kanalı: ${feedbackChannel}\n` +
           `👮 Sorumlu: ${orderResponsible}`,
         ephemeral: true,
       });

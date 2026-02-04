@@ -260,8 +260,22 @@ export async function handleApproveOrderModal(interaction, client, orderId) {
 
 export async function handleFeedbackCommentModal(interaction, client, orderId, rating) {
   try {
-    const guildId = interaction.guildId;
+    let guildId = interaction.guildId;
     const comment = interaction.fields.getTextInputValue('feedback_comment') || '';
+
+    // Eğer modal DM'de gönderildiyse interaction.guildId null olacaktır.
+    // Bu durumda siparişi ID ile aranarak hangi guild'e ait olduğu tespit edilir.
+    if (!guildId) {
+      const found = DataManager.findOrderById(orderId);
+      if (found && found.guildId) guildId = found.guildId;
+    }
+
+    if (!guildId) {
+      return interaction.reply({
+        content: '❌ Bu geri bildirim hangi sunucuya ait olduğu tespit edilemedi.',
+        ephemeral: true,
+      });
+    }
 
     // Geri bildirimi kaydet
     const feedback = DataManager.addFeedback(
@@ -287,6 +301,20 @@ export async function handleFeedbackCommentModal(interaction, client, orderId, r
 
     // Embed gönder
     const embed = EmbedManager.createFeedbackSummaryEmbed(rating, comment);
+
+    // Kuruluysa sunucu üzerindeki geri bildirim kanalına profesyonel rapor gönder
+    try {
+      const config = DataManager.loadGuildConfig(guildId);
+      if (config && config.feedbackChannelId) {
+        const channel = await client.channels.fetch(config.feedbackChannelId).catch(() => null);
+        if (channel) {
+          const report = EmbedManager.createFeedbackReportEmbed(rating, comment, orderId, interaction.user);
+          await channel.send({ embeds: [report] }).catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.error('Geri bildirim kanalına gönderilemedi:', e);
+    }
 
     return interaction.reply({
       embeds: [embed],

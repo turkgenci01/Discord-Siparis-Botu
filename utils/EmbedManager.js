@@ -233,6 +233,25 @@ export class EmbedManager {
   }
 
   /**
+   * Geri bildirim raporu (kurulu kanala gönderilecek daha detaylı ve profesyonel embed)
+   */
+  static createFeedbackReportEmbed(rating, comment, orderId, user) {
+    const stars = '⭐'.repeat(rating) + '☆'.repeat(5 - rating);
+    return new EmbedBuilder()
+      .setColor(getColor('feedback'))
+      .setTitle(`Yeni Geri Bildirim - ${stars}`)
+      .addFields(
+        { name: 'Sipariş ID', value: `${orderId}`, inline: true },
+        { name: 'Kullanıcı', value: `<@${user.id}> (${user.tag || user.username})`, inline: true },
+        { name: 'Puan', value: `${rating}/5`, inline: true },
+        { name: 'Yorum', value: comment || 'Yorum yapılmadı', inline: false },
+        { name: 'Tarih', value: new Date().toLocaleString('tr-TR'), inline: false }
+      )
+      .setFooter({ text: 'Gelen geri bildirimler buradan takip edilebilir' })
+      .setTimestamp();
+  }
+
+  /**
    * Log embed'i
    */
   static createLogEmbed(action, details) {
